@@ -73,7 +73,7 @@
 
     <div class="music-player">
         <button class="music-btn" onclick="toggleMusic()" id="mBtn"><i class="fa-solid fa-play"></i></button>
-        <audio id="myAudio" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+        <audio id="myAudio" loop src="https://image2url.com/r2/default/audio/1775267944753-6eae186d-bd5e-4423-893e-7d62110f4853.mp3"></audio>
     </div>
 
     <div class="container">
@@ -126,6 +126,116 @@
         <div class="modal-card">
             <h3 style="font-family: 'Press Start 2P'; font-size: 0.6rem; margin-bottom: 15px;">OWNER_LOGIN</h3>
             <input type="password" id="adminPw" class="pw-input" placeholder="PASSWORD">
+            <button class="btn-link" onclick="checkPw()" style="background: var(--blue); color: #000; justify-content: center; font-weight: 800;">LOGIN</button>
+            <span class="close-btn" onclick="closeM('adminLoginM')">[ CANCEL ]</span>
+        </div>
+    </div>
+
+    <div id="adminPanelM" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="font-family: 'Press Start 2P'; font-size: 0.6rem; margin-bottom: 15px;">IMPORT_STOCK</h3>
+            <p style="font-size: 0.55rem; color: var(--blue); margin-bottom: 10px;">Format: Akun|Harga|Login|Spek|LINK_FOTO</p>
+            <textarea id="bulkInput" class="admin-area" placeholder="SULTAN FF|50k|FB|Full Skin|LinkFoto"></textarea>
+            <button class="btn-link" onclick="importAcc()" style="background: var(--blue); color: #000; justify-content: center; font-weight: 800;">IMPORT SEKARANG</button>
+            <button class="btn-link" onclick="clearAcc()" style="background: #ff4444; border:none; justify-content: center;">HAPUS SEMUA</button>
+            <span class="close-btn" onclick="closeM('adminPanelM')">[ LOGOUT ]</span>
+        </div>
+    </div>
+
+    <div id="katalogM" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="font-family: 'Press Start 2P'; font-size: 0.6rem; color: var(--blue); margin-bottom: 20px;">READY_STOCK</h3>
+            <div id="listAcc"></div>
+            <span class="close-btn" onclick="closeM('katalogM')">[ CLOSE ]</span>
+        </div>
+    </div>
+
+    <div id="paymentM" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="font-weight: 800;">QRIS ALL PAY</h3>
+            <img src="https://cdn.phototourl.com/free/2026-04-03-2499dd16-9e67-428b-8427-73110c82014c.jpg" style="width: 100%; border: 2px solid var(--blue); border-radius: 15px; margin: 15px 0;">
+            <div onclick="copyD()" style="display: flex; align-items: center; justify-content: space-between; padding: 15px; background: rgba(0, 153, 255, 0.1); border: 1px solid var(--blue); border-radius: 15px; cursor: pointer;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/7/72/Logo_dana_blue.svg" style="width: 40px;">
+                    <span id="noD" style="font-weight: 800; font-size: 1rem;">085860055598</span>
+                </div>
+                <i class="fa-solid fa-copy"></i>
+            </div>
+            <span class="close-btn" onclick="closeM('paymentM')">[ BACK ]</span>
+        </div>
+    </div>
+
+    <div id="calcM" class="modal-overlay"><div class="modal-card"><h3 style="font-family:'Press Start 2P'; font-size:0.6rem; color:var(--blue); margin-bottom:20px;">CEK_FEE</h3><input type="number" id="inpH" class="admin-area" style="height:50px;" placeholder="Harga" oninput="hitung()"><div style="text-align:left; background:rgba(255,255,255,0.03); padding:15px; border-radius:15px;"><p>Fee: <span id="resF" style="float:right; color:var(--blue);">Rp 0</span></p><p>Total: <span id="resT" style="float:right; color:var(--blue);">Rp 0</span></p></div><span class="close-btn" onclick="closeM('calcM')">[ BACK ]</span></div></div>
+
+    <script>
+        let clickCount = 0;
+        function secretAdmin() {
+            clickCount++;
+            if(clickCount >= 5) { clickCount = 0; openM('adminLoginM'); }
+            setTimeout(() => clickCount = 0, 2000);
+        }
+
+        function checkPw() {
+            const pw = document.getElementById('adminPw').value;
+            if(pw === 'rafzz') { closeM('adminLoginM'); openM('adminPanelM'); document.getElementById('adminPw').value = ""; } 
+            else { alert("PASSWORD SALAH BOS!"); }
+        }
+
+        function openM(id) { document.getElementById(id).style.display = 'flex'; if(id === 'katalogM') render(); }
+        function closeM(id) { document.getElementById(id).style.display = 'none'; }
+        
+        const audio = document.getElementById('myAudio');
+        function toggleMusic() { const b = document.getElementById('mBtn'); if(audio.paused) { audio.play(); b.innerHTML = '<i class="fa-solid fa-pause"></i>'; } else { audio.pause(); b.innerHTML = '<i class="fa-solid fa-play"></i>'; } }
+
+        let db = JSON.parse(localStorage.getItem('rafzz_db')) || [];
+        const placeholderImg = "https://cdn.phototourl.com/free/2026-04-03-af89dff6-8de6-412c-8eaa-2df637da38ac.jpg";
+
+        function importAcc() {
+            const raw = document.getElementById('bulkInput').value.split('\n');
+            raw.forEach(line => {
+                const [n, p, l, s, img] = line.split('|');
+                if(n && p) db.push({ n, p, l: l||'-', s: s||'-', st: 'ready', img: img||placeholderImg });
+            });
+            localStorage.setItem('rafzz_db', JSON.stringify(db));
+            alert("Berhasil diimport!");
+            document.getElementById('bulkInput').value = "";
+        }
+
+        function render() {
+            const c = document.getElementById('listAcc');
+            c.innerHTML = db.length ? "" : "<p style='font-size:0.7rem; opacity:0.5;'>belum stock bang...</p>";
+            db.forEach((item, i) => {
+                c.innerHTML += `
+                <div class="katalog-item">
+                    <img src="${item.img}" class="acc-img" onerror="this.src='${placeholderImg}';">
+                    <div class="acc-details">
+                        <span class="badge ${item.st}">${item.st}</span>
+                        <div style="font-weight:800; color:#fff;">${item.n}</div>
+                        <div style="color:var(--blue); font-weight:800; font-size:1.1rem; margin-top:3px;">Rp ${item.p}</div>
+                        <div style="font-size:0.7rem; color:#888; margin-top:5px;"><b>Log:</b> ${item.l} | <b>Spek:</b> ${item.s}</div>
+                        <a href="https://wa.me/6283184714950?text=masih ga min +${item.n}" style="text-decoration:none; font-size:0.7rem; color:var(--ready); font-weight:800; display:block; margin-top:10px;">BELI SEKARANG ></a>
+                    </div>
+                </div>`;
+            });
+        }
+        function clearAcc() { if(confirm("Hapus semua?")) { db = []; localStorage.removeItem('rafzz_db'); render(); } }
+
+        function copyT(type) {
+            let t = type === 'jp' ? "AKUN: \nOP: \nBIND: \nLOG: \nMC WAJIB RAFZZ STR" : "NEED AKUN: \nBUDGET: \nLOG: \nWAJIB REKBER RAFZZ STR";
+            navigator.clipboard.writeText(t).then(() => alert("Format Tersalin!"));
+        }
+
+        function copyD() { navigator.clipboard.writeText("085860055598"); alert("DANA Tersalin!"); }
+        function hitung() {
+            let h = document.getElementById('inpH').value;
+            let f = (h > 0 && h <= 20000) ? 3000 : (h <= 100000) ? 5000 : (h <= 150000) ? 7000 : (h <= 250000) ? 10000 : 15000;
+            if(!h) f = 0;
+            document.getElementById('resF').innerText = "Rp " + f.toLocaleString();
+            document.getElementById('resT').innerText = "Rp " + (parseInt(h || 0) + f).toLocaleString();
+        }
+    </script>
+</body>
+</html>
             <button class="btn-link" onclick="checkPw()" style="background: var(--blue); color: #000; justify-content: center; font-weight: 800;">LOGIN</button>
             <span class="close-btn" onclick="closeM('adminLoginM')">[ CANCEL ]</span>
         </div>
